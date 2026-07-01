@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🍄 虾滑蛋的 PTE 追踪器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8f5f0;
+    --card: #ffffff;
+    --border: #e8e0d4;
+    --text: #2c2820;
+    --muted: #8a8175;
+    --accent: #d97706;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #f59e0b;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 20px;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  header {
+    background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);
+    padding: 24px 28px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.7);
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat .value { font-size: 22px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+  section {
+    background: var(--card);
+    padding: 22px 26px;
+    border-radius: 14px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+  }
+  button {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  button:hover { background: #b45309; transform: translateY(-1px); }
+  button.secondary { background: var(--muted); }
+  button.danger { background: var(--danger); }
+  .task-list { list-style: none; }
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: #fafaf7;
+    transition: background 0.15s;
+    border-left: 4px solid transparent;
+  }
+  .task-item:hover { background: #f3efe8; }
+  .task-item.status-learn { border-left-color: var(--accent); }
+  .task-item.status-mastered { border-left-color: var(--success); background: #f0fdf4; }
+  .task-item.status-skip { border-left-color: var(--muted); background: #f9fafb; opacity: 0.7; }
+  .task-content { flex: 1; }
+  .task-title { font-weight: 500; font-size: 14px; }
+  .task-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .task-controls { display: flex; gap: 6px; }
+  .task-controls button {
+    padding: 4px 8px;
+    font-size: 11px;
+    background: white;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .task-controls button:hover { background: var(--bg); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .milestone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .milestone {
+    padding: 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: #fff;
+  }
+  .milestone.current { border-color: var(--accent); background: #fff7ed; }
+  .milestone.done { border-color: var(--success); background: #f0fdf4; }
+  .milestone h3 { font-size: 14px; margin-bottom: 6px; }
+  .milestone p { font-size: 12px; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 20px; font-size: 13px; font-style: italic; }
+  .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍄 虾滑蛋的 PTE 追踪器</h1>
+  <div class="subtitle">目标:UNE 入学标准 — 总分 75+ · Speaking 76+ · 截止 2027-02 递申</div>
+  <div class="stats">
+    <div class="stat"><div class="label">当前节点</div><div class="value" id="currentMilestone">M1</div></div>
+    <div class="stat"><div class="label">总任务</div><div class="value" id="totalTasks">0</div></div>
+    <div class="stat"><div class="label">已掌握</div><div class="value" id="masteredTasks">0</div></div>
+    <div class="stat"><div class="label">跳过</div><div class="value" id="skippedTasks">0</div></div>
+    <div class="stat"><div class="label">模考次数</div><div class="value" id="mockCount">0</div></div>
+    <div class="stat"><div class="label">最近总分</div><div class="value" id="lastMockScore">—</div></div>
+  </div>
+</header>
+
+<section>
+  <h2>🎯 节点(Milestones)</h2>
+  <div class="milestone-grid" id="milestoneList"></div>
+</section>
+
+<section>
+  <h2>📚 需要学(Need to Learn)</h2>
+  <div class="input-row">
+    <input type="text" id="newLearn" placeholder="例如:Read Aloud 模板背诵" />
+    <button onclick="addTask('learn')">+ 添加</button>
+  </div>
+  <ul class="task-list" id="learnList"></ul>
+</section>
+
+<section>
+  <h2>✅ 已掌握(Mastered)</h2>
+  <ul class="task-list" id="masteredList"></ul>
+</section>
+
+<section>
+  <h2>🚫 不需要学(Skip · 知道边界也很重要)</h2>
+  <div class="input-row">
+    <input type="text" id="newSkip" placeholder="跳过原因..." style="flex: 1"/>
+    <button onclick="addTask('skip')">+ 添加跳过项</button>
+  </div>
+  <ul class="task-list" id="skipList"></ul>
+</section>
+
+<section>
+  <h2>📊 模考成绩(每次模考记一次)</h2>
+  <div class="input-row">
+    <input type="date" id="mockDate" />
+    <input type="number" id="mockOverall" placeholder="总分" min="0" max="90" />
+    <input type="number" id="mockSpeaking" placeholder="Speaking" min="0" max="90" />
+    <input type="number" id="mockWriting" placeholder="Writing" min="0" max="90" />
+    <input type="number" id="mockReading" placeholder="Reading" min="0" max="90" />
+    <input type="number" id="mockListening" placeholder="Listening" min="0" max="90" />
+    <button onclick="addMock()">+ 记录</button>
+  </div>
+  <div id="mockHistory"></div>
+</section>
+
+<section>
+  <h2>🧠 当周反思(每周写 1 段就够)</h2>
+  <div class="input-row">
+    <textarea id="reflection" rows="3" placeholder="本周学了什么?卡在哪?下周怎么调?" style="flex: 1"></textarea>
+  </div>
+  <button onclick="saveReflection()">保存</button>
+  <div id="reflectionHistory" style="margin-top: 14px;"></div>
+</section>
+
+<div style="text-align: center; margin-top: 30px;">
+  <button class="danger" onclick="exportData()">📦 导出备份(JSON)</button>
+  <button class="secondary" onclick="if(confirm('真的要清空所有数据吗?')) { localStorage.clear(); location.reload(); }">🗑️ 清空全部</button>
+</div>
+
+<div class="footer">
+  数据存在你这台 Mac 的 localStorage 里,清浏览器数据会丢 · 记得定期导出备份 🍄
+</div>
+
+<script>
+const STATE_KEY = 'pte-tracker-v1';
+let state = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
+
+if (!state.initialized) {
+  state = {
+    initialized: true,
+    currentMilestone: 'M1',
+    milestones: [
+      { id: 'M1', name: '奠基', desc: '7-8月:模板 + 题型认知', done: false },
+      { id: 'M2', name: 'Speaking 强化', desc: '8-9月:RA + RS + DI 天天', done: false },
+      { id: 'M3', name: '全科拉齐', desc: '9月:Writing + Reading + Listening', done: false },
+      { id: 'M4', name: '真考冲刺', desc: '10月:模考冲刺 + 真考', done: false }
+    ],
+    tasks: [],
+    mocks: [],
+    reflections: []
+  };
+  save();
+}
+
+function save() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); render(); }
+
+function renderMilestones() {
+  const el = document.getElementById('milestoneList');
+  el.innerHTML = state.milestones.map(m => `
+    <div class="milestone ${state.currentMilestone === m.id ? 'current' : ''} ${m.done ? 'done' : ''}">
+      <h3>${m.id}${m.done ? ' ✓' : ''}</h3>
+      <p>${m.desc}</p>
+      ${m.done ? '' : `<button onclick="advanceMilestone('${m.id}')" style="margin-top: 8px; padding: 4px 10px; font-size: 11px;">标记完成 →</button>`}
+    </div>
+  `).join('');
+}
+
+function renderTasks() {
+  ['learn', 'mastered', 'skip'].forEach(status => {
+    const list = state.tasks.filter(t => t.status === status);
+    const el = document.getElementById(status + 'List');
+    if (!list.length) { el.innerHTML = '<div class="empty">— 空 —</div>'; return; }
+    el.innerHTML = list.map(t => `
+      <li class="task-item status-${status}">
+        <div class="task-content">
+          <div class="task-title">${escapeHtml(t.title)}</div>
+          <div class="task-meta">${t.date}${t.reason ? ' · ' + escapeHtml(t.reason) : ''}</div>
+        </div>
+        <div class="task-controls">
+          ${status === 'learn' ? `<button onclick="moveTask(${t.id}, 'mastered')">→ 已会</button><button onclick="moveTask(${t.id}, 'skip')">跳过</button>` : ''}
+          ${status === 'mastered' ? `<button onclick="moveTask(${t.id}, 'learn')">重学</button>` : ''}
+          ${status === 'skip' ? `<button onclick="moveTask(${t.id}, 'learn')">加回</button>` : ''}
+          <button class="danger" onclick="deleteTask(${t.id})">删</button>
+        </div>
+      </li>
+    `).join('');
+  });
+}
+
+function renderMocks() {
+  const el = document.getElementById('mockHistory');
+  if (!state.mocks.length) { el.innerHTML = '<div class="empty">— 还没记录模考成绩,跑一次后填上来 —</div>'; return; }
+  el.innerHTML = `
+    <table>
+      <thead><tr><th>日期</th><th>总分</th><th>Speaking</th><th>Writing</th><th>Reading</th><th>Listening</th><th></th></tr></thead>
+      <tbody>
+      ${state.mocks.slice().reverse().map((m, i) => `
+        <tr>
+          <td>${m.date}</td>
+          <td><strong>${m.overall}</strong></td>
+          <td>${m.speaking}</td>
+          <td>${m.writing}</td>
+          <td>${m.reading}</td>
+          <td>${m.listening}</td>
+          <td><button class="danger" onclick="deleteMock(${state.mocks.length - 1 - i})" style="padding: 4px 8px; font-size: 11px;">删</button></td>
+        </tr>
+      `).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderReflections() {
+  const el = document.getElementById('reflectionHistory');
+  if (!state.reflections.length) { el.innerHTML = '<div class="empty">— 还没有反思,周末花 5 分钟写下这周学到的 —</div>'; return; }
+  el.innerHTML = state.reflections.slice().reverse().map(r => `
+    <div style="padding: 10px 12px; background: #fffbeb; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid var(--accent);">
+      <div style="font-size: 11px; color: var(--muted); margin-bottom: 4px;">${r.date}</div>
+      <div style="font-size: 13px; white-space: pre-wrap;">${escapeHtml(r.text)}</div>
+    </div>
+  `).join('');
+}
+
+function renderStats() {
+  document.getElementById('currentMilestone').textContent = state.currentMilestone;
+  document.getElementById('totalTasks').textContent = state.tasks.filter(t => t.status === 'learn').length;
+  document.getElementById('masteredTasks').textContent = state.tasks.filter(t => t.status === 'mastered').length;
+  document.getElementById('skippedTasks').textContent = state.tasks.filter(t => t.status === 'skip').length;
+  document.getElementById('mockCount').textContent = state.mocks.length;
+  document.getElementById('lastMockScore').textContent = state.mocks.length ? state.mocks[state.mocks.length-1].overall : '—';
+}
+
+function render() {
+  renderMilestones();
+  renderTasks();
+  renderMocks();
+  renderReflections();
+  renderStats();
+}
+
+function addTask(status) {
+  const inputId = status === 'learn' ? 'newLearn' : 'newSkip';
+  const title = document.getElementById(inputId).value.trim();
+  if (!title) return;
+  state.tasks.push({
+    id: Date.now() + Math.random(),
+    title,
+    status,
+    reason: status === 'skip' ? title : '',
+    date: new Date().toISOString().slice(0, 10)
+  });
+  document.getElementById(inputId).value = '';
+  save();
+}
+
+function moveTask(id, newStatus) {
+  const task = state.tasks.find(t => t.id === id);
+  if (task) { task.status = newStatus; save(); }
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  save();
+}
+
+function addMock() {
+  const overall = +document.getElementById('mockOverall').value;
+  if (!overall) return;
+  state.mocks.push({
+    date: document.getElementById('mockDate').value || new Date().toISOString().slice(0,10),
+    overall,
+    speaking: +document.getElementById('mockSpeaking').value || '-',
+    writing: +document.getElementById('mockWriting').value || '-',
+    reading: +document.getElementById('mockReading').value || '-',
+    listening: +document.getElementById('mockListening').value || '-'
+  });
+  ['mockDate','mockOverall','mockSpeaking','mockWriting','mockReading','mockListening'].forEach(id => document.getElementById(id).value = '');
+  save();
+}
+
+function deleteMock(idx) { state.mocks.splice(idx, 1); save(); }
+
+function saveReflection() {
+  const text = document.getElementById('reflection').value.trim();
+  if (!text) return;
+  state.reflections.push({ date: new Date().toISOString().slice(0,10), text });
+  document.getElementById('reflection').value = '';
+  save();
+}
+
+function advanceMilestone(id) {
+  const m = state.milestones.find(x => x.id === id);
+  if (m) m.done = true;
+  const idx = state.milestones.findIndex(x => x.id === id);
+  if (idx >= 0 && idx < state.milestones.length - 1) {
+    state.currentMilestone = state.milestones[idx + 1].id;
+  }
+  save();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pte-tracker-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+render();
+</script>
+
+</body>
+</html>
